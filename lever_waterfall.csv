@@ -1,0 +1,10 @@
+lever,saving_rs_crore,pct_of_baseline,cumulative_pct,note
+1. Network: nearest-plant sourcing,10.99,11.3,11.3,"2,885 of 8,298 non-nearest trips re-sourced"
+2. Load building & order calendar,2.87,3.0,14.3,"~4,056 fewer truck trips (13.5%)"
+3. Mode shift to rail/coastal (long haul),0.89,0.9,15.2,763 trips shifted; adds ~2-3 transit days
+"4. Carrier mix: spot to contract, e-auction",3.5,3.6,18.8,
+5. Backhaul and triangulation,0.81,0.8,19.7,"2,647 trips"
+"6. Turnaround: dock scheduling, detention",2.91,3.0,22.7,
+"7. Fuel, toll and driving behaviour",1.79,1.9,24.5,
+8. Freight audit and e-POD leakage control,0.73,0.8,25.3,
+TOTAL,24.49,25.3,25.3,

@@ -1,0 +1,6 @@
+vehicle_type,cube_capacity_cbm,weight_capacity_t,base_rate_inr_per_km,toll_inr_per_km
+14ft Eicher,22,5.0,24,1.6
+19ft ICV,38,8.5,30,2.2
+22ft ICV,48,11.0,33,2.4
+32ft SXL,62,10.0,44,2.6
+32ft MXL,66,16.0,52,3.4

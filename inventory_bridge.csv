@@ -1,0 +1,8 @@
+step,days
+Baseline days of cover (case-weighted),25.89
+Lead-time reliability (safety stock -40%),-3.24
+Depot pooling 29 to 22 nodes,-0.63
+Order calendar / load-building (cycle stock),1.0
+Rail pipeline stock,0.06
+Pull-based replenishment (distributor/depot cycle stock),-1.78
+End-state days of cover,21.31

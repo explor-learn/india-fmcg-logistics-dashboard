@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India FMCG Road Logistics: 30% Cost Reduction Dashboard</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#1c2733; --mute:#6b7785; --line:#e3e8ee; --blue:#2b6cb0; --teal:#2c9c8f; --amber:#d9822b; --red:#c0392b; --green:#2f9e5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#16324f; color:#fff; padding:16px 24px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header p { margin:4px 0 0; color:#b9c8d8; font-size:12.5px; }
+  .wrap { max-width:1280px; margin:0 auto; padding:16px 24px 40px; }
+  .filters { display:flex; flex-wrap:wrap; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:14px; }
+  .filters label { font-size:12px; color:var(--mute); display:flex; flex-direction:column; gap:2px; }
+  select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; min-width:140px; }
+  button { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi .l { font-size:11.5px; color:var(--mute); text-transform:uppercase; letter-spacing:.03em; }
+  .kpi .v { font-size:20px; white-space:nowrap; font-weight:650; margin-top:2px; }
+  .kpi .s { font-size:11.5px; color:var(--mute); }
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .card h2 { font-size:14px; margin:0 0 2px; }
+  .card .sub { color:var(--mute); font-size:12px; margin-bottom:6px; }
+  .c12 { grid-column:span 12; } .c8 { grid-column:span 8; } .c6 { grid-column:span 6; } .c4 { grid-column:span 4; }
+  @media (max-width:900px){ .c8,.c6,.c4 { grid-column:span 12; } }
+  svg text { font-family:inherit; }
+  .sliders { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:6px 18px; margin:8px 0 4px; }
+  .sl { font-size:12px; } .sl div { display:flex; justify-content:space-between; }
+  .sl input { width:100%; }
+  .banner { padding:8px 12px; border-radius:6px; font-weight:600; margin:6px 0; }
+  .ok { background:#e6f5ec; color:#1e6b3e; } .bad { background:#fdecea; color:#8e2a20; }
+  .note { font-size:12px; color:var(--mute); margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; }
+  th,td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:right; } th:first-child,td:first-child { text-align:left; }
+  th { color:var(--mute); font-weight:600; }
+  .tip { position:fixed; pointer-events:none; background:#16324f; color:#fff; padding:5px 8px; border-radius:5px; font-size:12px; display:none; z-index:9; white-space:nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>India FMCG road logistics: path to a 30% transport cost reduction</h1>
+  <p>Synthetic FY2025-26 baseline (30,000 plant-to-depot trips, 7 plants, 29 depots). Illustrative data calibrated to public Indian freight benchmarks, not company data.</p>
+</header>
+<div class="wrap">
+  <div class="filters">
+    <label>Plant<select id="fPlant"></select></label>
+    <label>Category<select id="fCat"></select></label>
+    <label>Carrier type<select id="fCt"></select></label>
+    <label>Vehicle<select id="fVeh"></select></label>
+    <button id="reset">Reset filters</button>
+    <span id="fCount" style="color:var(--mute);font-size:12px;margin-left:auto"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <div class="card c8"><h2>Monthly volume and cost per case</h2><div class="sub">Bars: truck trips. Line: Rs per case. Note the April-May summer peak and the Diwali peak in October.</div><div id="chMonthly"></div></div>
+    <div class="card c4"><h2>Cost per tonne-km by vehicle</h2><div class="sub">Rs per tonne-km. Smaller trucks cost more per tonne moved. (Per case, 32 ft trucks look dearer only because they run the long hauls.)</div><div id="chVeh"></div></div>
+
+    <div class="card c4"><h2>Carrier type</h2><div class="sub">Share of trips and Rs per case. Spot costs the most.</div><div id="chCt"></div></div>
+    <div class="card c4"><h2>Truck fill by vehicle</h2><div class="sub">Average cube and weight utilisation, %.</div><div id="chFill"></div></div>
+    <div class="card c4"><h2>Plant turnaround time</h2><div class="sub">Share of trips by hours spent at the plant. Target: under 8 hours.</div><div id="chTat"></div></div>
+
+    <div class="card c6"><h2>Cost per case by origin plant</h2><div class="sub">Rs per case. Hover for trip count and average haul.</div><div id="chPlant"></div></div>
+    <div class="card c6"><h2>Top 12 depots by freight cost</h2><div class="sub">Rs lakh. Bar colour shows average haul (darker = longer).</div><div id="chDepot"></div></div>
+
+    <div class="card c12">
+      <h2>Savings scenario: can we reach 30%?</h2>
+      <div class="sub">Each lever's base-case saving as a % of FY25-26 freight cost. Move the sliders to test confidence in each lever (100% = base case).</div>
+      <div id="banner"></div>
+      <div id="chWf"></div>
+      <div class="sliders" id="sliders"></div>
+      <div style="margin-top:8px"><label style="font-size:12px"><input type="checkbox" id="nominal"> Show nominal cost after 2 years of inflation at <b id="inflV">6</b>%</label>
+        <input type="range" id="infl" min="0" max="12" step="1" value="6" style="width:160px;vertical-align:middle"></div>
+      <div class="note">Levers are sequential, so overlaps are already removed. The network lever is the least certain. It excludes plant capacity and manufacturing cost differences. Rollout and running costs are not included.</div>
+    </div>
+
+    <div class="card c6"><h2>Inventory: days of cover</h2><div class="sub">Target is 30% lower (about 18.1 days from 25.9). Transport levers reach about 21.3.</div><div id="chInv"></div></div>
+    <div class="card c6"><h2>Where the opportunity sits (current filter)</h2><div class="sub">Operational indicators linked to each lever.</div><div id="opp"></div></div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+const D = /*__DATA__*/null;
+const T = D.trips;
+// column indexes
+const C = {m:0,p:1,d:2,c:3,v:4,ct:5,km:6,cases:7,cost:8,cube:9,wt:10,ptat:11,otif:12,rail:13,det:14,tkm:15,urg:16,bh:17};
+const fmt = (n,d=0)=>n.toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});
+const cr = n=>'Rs '+fmt(n/1e7,1)+' cr';
+const COL = ['#2b6cb0','#2c9c8f','#d9822b','#8e5ea2','#c0392b','#5b8c3e','#7f8c9a'];
+const tip = document.getElementById('tip');
+function tipOn(e,t){ tip.style.display='block'; tip.innerHTML=t; tip.style.left=(e.clientX+12)+'px'; tip.style.top=(e.clientY+12)+'px'; }
+function tipOff(){ tip.style.display='none'; }
+function svgEl(w,h,inner){ return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block">${inner}</svg>`; }
+function attachTips(root){ root.querySelectorAll('[data-t]').forEach(n=>{ n.addEventListener('mousemove',e=>tipOn(e,n.dataset.t)); n.addEventListener('mouseleave',tipOff); }); }
+
+// ---------- filters ----------
+const sel = {plant:'all',cat:'all',ct:'all',veh:'all'};
+function fillSel(id,arr,key){ const s=document.getElementById(id); s.innerHTML='<option value="all">All</option>'+arr.map((a,i)=>`<option value="${i}">${a}</option>`).join(''); s.onchange=()=>{ sel[key]=s.value; render(); }; }
+fillSel('fPlant',D.plants,'plant'); fillSel('fCat',D.cats,'cat'); fillSel('fCt',D.cts,'ct'); fillSel('fVeh',D.vehs,'veh');
+document.getElementById('reset').onclick=()=>{ for(const k in sel) sel[k]='all'; ['fPlant','fCat','fCt','fVeh'].forEach(i=>document.getElementById(i).value='all'); render(); };
+function filtered(){ return T.filter(t=>(sel.plant==='all'||t[C.p]==sel.plant)&&(sel.cat==='all'||t[C.c]==sel.cat)&&(sel.ct==='all'||t[C.ct]==sel.ct)&&(sel.veh==='all'||t[C.v]==sel.veh)); }
+function agg(rows){ let cost=0,cases=0,tkm=0,cube=0,wt=0,otif=0,ptat=0,det=0,km=0,spot=0,rail=0,urg=0;
+  for(const t of rows){ cost+=t[C.cost]; cases+=t[C.cases]; tkm+=t[C.tkm]; cube+=t[C.cube]; wt+=t[C.wt]; otif+=t[C.otif]; ptat+=t[C.ptat]; det+=t[C.det]; km+=t[C.km]; if(t[C.ct]==2) spot++; rail+=t[C.rail]; urg+=t[C.urg]; }
+  const n=rows.length||1; return {n:rows.length,cost,cases,tkm,cpc:cases?cost/cases:0,ctk:tkm?cost/tkm:0,cube:cube/n,wt:wt/n,otif:otif/n,ptat:ptat/n,det,km:km/n,spot:spot/n,rail:rail/n,urg:urg/n}; }
+
+// ---------- chart helpers ----------
+function hbar(el,labels,vals,{fmtv=v=>fmt(v,1),colors=null,sub=null,w=420}={}){
+  const rowH=26,pad={l:136,r:62,t:4,b:4},h=pad.t+pad.b+labels.length*rowH, max=Math.max(...vals,1e-9);
+  let s=''; labels.forEach((l,i)=>{ const y=pad.t+i*rowH, bw=(w-pad.l-pad.r)*vals[i]/max, col=colors?colors[i]:COL[0];
+    s+=`<text x="${pad.l-6}" y="${y+16}" text-anchor="end" font-size="11.5" fill="#33414f">${l}</text>
+        <rect x="${pad.l}" y="${y+4}" width="${Math.max(bw,1)}" height="${rowH-9}" rx="3" fill="${col}" data-t="${l}: ${fmtv(vals[i])}${sub?'<br>'+sub[i]:''}"/>
+        <text x="${pad.l+bw+5}" y="${y+16}" font-size="11.5" fill="#33414f">${fmtv(vals[i])}</text>`; });
+  el.innerHTML=svgEl(w,h,s); attachTips(el);
+}
+function monthly(el,rows){
+  const w=760,h=270,p={l:44,r:48,t:14,b:36}, M=D.months.length;
+  const trips=Array(M).fill(0), cost=Array(M).fill(0), cs=Array(M).fill(0);
+  rows.forEach(t=>{ trips[t[C.m]]++; cost[t[C.m]]+=t[C.cost]; cs[t[C.m]]+=t[C.cases]; });
+  const cpc=cost.map((c,i)=>cs[i]?c/cs[i]:0), mt=Math.max(...trips,1), mc=Math.max(...cpc,1)*1.15, iw=(w-p.l-p.r)/M;
+  let s=''; for(let g=0;g<=4;g++){ const y=p.t+(h-p.t-p.b)*g/4; s+=`<line x1="${p.l}" x2="${w-p.r}" y1="${y}" y2="${y}" stroke="#e3e8ee"/><text x="${p.l-6}" y="${y+4}" text-anchor="end" font-size="10.5" fill="#6b7785">${fmt(mt*(1-g/4))}</text><text x="${w-p.r+6}" y="${y+4}" font-size="10.5" fill="#d9822b">${fmt(mc*(1-g/4),1)}</text>`; }
+  trips.forEach((v,i)=>{ const bh=(h-p.t-p.b)*v/mt, x=p.l+i*iw+iw*.18; s+=`<rect x="${x}" y="${h-p.b-bh}" width="${iw*.64}" height="${bh}" fill="#9db9d8" rx="2" data-t="${D.months[i]}<br>${fmt(v)} trips<br>Rs ${fmt(cpc[i],2)} per case"/>`; s+=`<text x="${x+iw*.32}" y="${h-p.b+14}" text-anchor="middle" font-size="10.5" fill="#6b7785">${D.months[i].slice(2)}</text>`; });
+  const pts=cpc.map((v,i)=>[p.l+i*iw+iw*.5,h-p.b-(h-p.t-p.b)*v/mc]);
+  s+=`<polyline fill="none" stroke="#d9822b" stroke-width="2.2" points="${pts.map(q=>q.join(',')).join(' ')}"/>`+pts.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.4" fill="#d9822b" data-t="${D.months[i]}: Rs ${fmt(cpc[i],2)} per case"/>`).join('');
+  el.innerHTML=svgEl(w,h,s); attachTips(el);
+}
+function grouped(el,labels,series,names){
+  const w=420,h=250,p={l:34,r:8,t:16,b:44},G=labels.length,iw=(w-p.l-p.r)/G;
+  let s=''; for(let g=0;g<=4;g++){ const y=p.t+(h-p.t-p.b)*g/4; s+=`<line x1="${p.l}" x2="${w-p.r}" y1="${y}" y2="${y}" stroke="#e3e8ee"/><text x="${p.l-4}" y="${y+4}" text-anchor="end" font-size="10.5" fill="#6b7785">${100-g*25}</text>`; }
+  labels.forEach((l,i)=>{ series.forEach((sv,k)=>{ const v=sv[i], bh=(h-p.t-p.b)*v/100, bw=iw*.36, x=p.l+i*iw+iw*.1+k*bw; s+=`<rect x="${x}" y="${h-p.b-bh}" width="${bw}" height="${bh}" fill="${COL[k]}" rx="2" data-t="${l} ${names[k]}: ${fmt(v,0)}%"/>`; });
+    s+=`<text x="${p.l+i*iw+iw/2}" y="${h-p.b+14}" text-anchor="middle" font-size="10.5" fill="#33414f">${l.replace('32ft ','32ft ')}</text>`; });
+  s+=names.map((n,k)=>`<rect x="${p.l+k*90}" y="2" width="9" height="9" fill="${COL[k]}"/><text x="${p.l+k*90+13}" y="10.5" font-size="10.5" fill="#33414f">${n}</text>`).join('');
+  el.innerHTML=svgEl(w,h,s); attachTips(el);
+}
+function inventory(el){
+  const items=D.inv, w=640,h=300,p={l:8,r:8,t:22,b:100}, n=items.length, iw=(w-p.l-p.r)/n, max=Math.max(...items.map(i=>i.days))*1.08;
+  let run=0,s=''; items.forEach((it,i)=>{ const first=i===0,last=i===n-1; let y0,y1,col;
+    if(first){ run=it.days; y0=0; y1=it.days; col='#6b7785'; } else if(last){ y0=0; y1=it.days; col='#2b6cb0'; } else { const a=run, b=run+it.days; y0=Math.min(a,b); y1=Math.max(a,b); run=b; col=it.days<0?'#2f9e5b':'#c0392b'; }
+    const Y=v=>p.t+(h-p.t-p.b)*(1-v/max), x=p.l+i*iw+iw*.14, bw=iw*.72;
+    s+=`<rect x="${x}" y="${Y(y1)}" width="${bw}" height="${Math.max(Y(y0)-Y(y1),1)}" fill="${col}" rx="2" data-t="${it.step}: ${it.days>0&&!first&&!last?'+':''}${fmt(it.days,1)} days"/>
+        <text x="${x+bw/2}" y="${Y(y1)-4}" text-anchor="middle" font-size="11" fill="#33414f">${first||last?fmt(it.days,1):(it.days>0?'+':'')+fmt(it.days,1)}</text>
+        <text transform="translate(${x+bw/2},${h-p.b+10}) rotate(40)" font-size="10" fill="#33414f">${it.step.replace(/\s*\(.*\)/,'').replace('Baseline days of cover','Baseline').replace('End-state days of cover','End state').slice(0,26)}</text>`; });
+  const tY=p.t+(h-p.t-p.b)*(1-items[0].days*0.7/max);
+  s+=`<line x1="${p.l}" x2="${w-p.r}" y1="${tY}" y2="${tY}" stroke="#c0392b" stroke-dasharray="5 4"/><text x="${p.l+4}" y="${tY+14}" font-size="10.5" fill="#c0392b" dx="${iw}">30% target: ${fmt(items[0].days*0.7,1)} days</text>`;
+  el.innerHTML=svgEl(w,h,s); attachTips(el);
+}
+
+// ---------- savings waterfall ----------
+const slv = D.wf.map(()=>100);
+function buildSliders(){ document.getElementById('sliders').innerHTML=D.wf.map((w,i)=>`<div class="sl"><div><span>${w.lever}</span><b id="sv${i}">100%</b></div><input type="range" min="0" max="150" step="5" value="100" data-i="${i}"></div>`).join('');
+  document.querySelectorAll('#sliders input').forEach(r=>r.oninput=()=>{ slv[+r.dataset.i]=+r.value; document.getElementById('sv'+r.dataset.i).textContent=r.value+'%'; waterfall(); }); }
+function waterfall(){
+  const nominal=document.getElementById('nominal').checked, inf=+document.getElementById('infl').value/100, f=Math.pow(1+inf,2);
+  document.getElementById('inflV').textContent=Math.round(inf*100);
+  const vals=D.wf.map((w,i)=>w.saving*slv[i]/100), total=vals.reduce((a,b)=>a+b,0), end=nominal?(100-total)*f:100-total;
+  const bars=[{l:'FY25-26 baseline',a:0,b:100,c:'#6b7785',t:'100'}]; let run=100;
+  vals.forEach((v,i)=>{ bars.push({l:D.wf[i].lever.replace(/^\d\.\s*/,'').replace(/ \(.*\)/,''),a:run-v,b:run,c:'#2f9e5b',t:'-'+fmt(v,1)}); run-=v; });
+  if(nominal){ bars.push({l:`Inflation (2 yrs)`,a:run,b:run*f,c:'#c0392b',t:'+'+fmt(run*f-run,1)}); run*=f; }
+  bars.push({l:nominal?'Nominal cost, year 2':'End-state cost',a:0,b:end,c:'#2b6cb0',t:fmt(end,1)});
+  const w=1100,h=330,p={l:40,r:10,t:22,b:110},n=bars.length,iw=(w-p.l-p.r)/n,max=Math.max(...bars.map(b=>b.b),100)*1.05, Y=v=>p.t+(h-p.t-p.b)*(1-v/max);
+  let s=''; for(let g=0;g<=5;g++){ const v=max*g/5; s+=`<line x1="${p.l}" x2="${w-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e8ee"/><text x="${p.l-5}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="#6b7785">${fmt(v)}</text>`; }
+  bars.forEach((b,i)=>{ const x=p.l+i*iw+iw*.15,bw=iw*.7; s+=`<rect x="${x}" y="${Y(b.b)}" width="${bw}" height="${Math.max(Y(b.a)-Y(b.b),1)}" fill="${b.c}" rx="2" data-t="${b.l}: ${b.t}"/><text x="${x+bw/2}" y="${Y(b.b)-4}" text-anchor="middle" font-size="11" fill="#33414f">${b.t}</text><text transform="translate(${x+bw/2},${h-p.b+12}) rotate(35)" font-size="10.5" fill="#33414f">${b.l.slice(0,30)}</text>`; });
+  s+=`<line x1="${p.l}" x2="${w-p.r}" y1="${Y(70)}" y2="${Y(70)}" stroke="#c0392b" stroke-dasharray="6 4" stroke-width="1.6"/><text x="${p.l+iw*1.2}" y="${Y(70)+15}" font-size="11" fill="#c0392b">30% reduction target = 70</text>`;
+  document.getElementById('chWf').innerHTML=svgEl(w,h,s); attachTips(document.getElementById('chWf'));
+  const ok=end<=70, bn=document.getElementById('banner');
+  bn.className='banner '+(ok?'ok':'bad');
+  bn.textContent=`Index end-state: ${fmt(end,1)} (baseline 100). Total saving ${fmt(total,1)}%`+(nominal?` real, ${fmt(100-end,1)}% nominal vs FY25-26.`:'.')+(ok?' Target of 30% met.':` Gap to 30% target: ${fmt(end-70,1)} points.`);
+}
+document.getElementById('nominal').onchange=waterfall; document.getElementById('infl').oninput=waterfall;
+
+// ---------- main render ----------
+function render(){
+  const rows=filtered(), a=agg(rows);
+  document.getElementById('fCount').textContent=fmt(rows.length)+' of '+fmt(T.length)+' trips';
+  const kp=[['Freight cost',cr(a.cost),'incl. detention'],['Cost per case','Rs '+fmt(a.cpc,2),'Rs '+fmt(a.ctk,2)+' per tonne-km'],['Avg haul',fmt(a.km)+' km',fmt(a.n)+' trips'],
+    ['Cube fill',fmt(a.cube*100)+'%','weight '+fmt(a.wt*100)+'%'],['OTIF',fmt(a.otif*100,1)+'%','target 98%+'],['Plant turnaround',fmt(a.ptat,1)+' h','target under 8 h'],
+    ['Spot share',fmt(a.spot*100)+'%','of trips'],['Detention paid','Rs '+fmt(a.det/1e5,1)+' lakh','']];
+  document.getElementById('kpis').innerHTML=kp.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+  monthly(document.getElementById('chMonthly'),rows);
+  const byV=D.vehs.map((_,i)=>agg(rows.filter(t=>t[C.v]==i)));
+  hbar(document.getElementById('chVeh'),D.vehs,byV.map(x=>x.ctk),{fmtv:v=>'Rs '+fmt(v,2),sub:byV.map(x=>fmt(x.n)+' trips, Rs '+fmt(x.cpc,1)+'/case, avg '+fmt(x.km)+' km')});
+  const byC=D.cts.map((_,i)=>agg(rows.filter(t=>t[C.ct]==i)));
+  hbar(document.getElementById('chCt'),D.cts.map((c,i)=>c+' ('+fmt(100*byC[i].n/(rows.length||1))+'%)'),byC.map(x=>x.cpc),{fmtv:v=>'Rs '+fmt(v,1),colors:['#2c9c8f','#2b6cb0','#d9822b']});
+  grouped(document.getElementById('chFill'),D.vehs.map(v=>v.replace('32ft ','32ft ')),[byV.map(x=>x.cube*100),byV.map(x=>x.wt*100)],['Cube','Weight']);
+  const bins=[[0,8,'<8 h'],[8,12,'8-12'],[12,18,'12-18'],[18,24,'18-24'],[24,36,'24-36'],[36,1e9,'36+ h']];
+  const bc=bins.map(b=>rows.filter(t=>t[C.ptat]>=b[0]&&t[C.ptat]<b[1]).length);
+  hbar(document.getElementById('chTat'),bins.map(b=>b[2]),bc.map(c=>100*c/(rows.length||1)),{fmtv:v=>fmt(v,0)+'%',colors:['#2f9e5b','#2f9e5b','#d9822b','#d9822b','#c0392b','#c0392b']});
+  const byP=D.plants.map((_,i)=>agg(rows.filter(t=>t[C.p]==i)));
+  hbar(document.getElementById('chPlant'),D.plants,byP.map(x=>x.cpc),{fmtv:v=>'Rs '+fmt(v,1),sub:byP.map(x=>fmt(x.n)+' trips, avg '+fmt(x.km)+' km'),w:640});
+  const byD=D.depots.map((d,i)=>({d,...agg(rows.filter(t=>t[C.d]==i))})).sort((x,y)=>y.cost-x.cost).slice(0,12), maxkm=Math.max(...byD.map(x=>x.km),1);
+  hbar(document.getElementById('chDepot'),byD.map(x=>x.d),byD.map(x=>x.cost/1e5),{fmtv:v=>fmt(v,0),colors:byD.map(x=>`hsl(210,${45+40*x.km/maxkm}%,${72-34*x.km/maxkm}%)`),sub:byD.map(x=>'avg haul '+fmt(x.km)+' km, Rs '+fmt(x.cpc,1)+'/case'),w:640});
+  // opportunity table
+  const full=rows.filter(t=>t[C.rail]).length, part=rows.filter(t=>t[C.cube]<0.6).length, slow=rows.filter(t=>t[C.ptat]>12).length;
+  const spotC=rows.filter(t=>t[C.ct]==2), spotA=agg(spotC), conA=agg(rows.filter(t=>t[C.ct]==1));
+  const long=rows.filter(t=>t[C.km]>=300&&!t[C.bh]).length;
+  document.getElementById('opp').innerHTML=`<table><tr><th>Indicator</th><th>Value</th><th>Lever</th></tr>
+    <tr><td>Trips with cube fill under 60%</td><td>${fmt(part)} (${fmt(100*part/(rows.length||1))}%)</td><td>Load building</td></tr>
+    <tr><td>Trips over 12 h at plant</td><td>${fmt(slow)} (${fmt(100*slow/(rows.length||1))}%)</td><td>Turnaround</td></tr>
+    <tr><td>Rail-feasible trips (1,000+ km)</td><td>${fmt(full)} (${fmt(100*full/(rows.length||1))}%)</td><td>Mode shift</td></tr>
+    <tr><td>Spot cost per case vs contract</td><td>${conA.cpc?fmt(100*(spotA.cpc/conA.cpc-1),0)+'% higher':'n/a'}</td><td>Carrier mix</td></tr>
+    <tr><td>Urgent orders</td><td>${fmt(100*a.urg,1)}%</td><td>Order calendar</td></tr>
+    <tr><td>Long-lane trips without backhaul</td><td>${fmt(long)} (${fmt(100*long/(rows.length||1))}%)</td><td>Backhaul</td></tr>
+    <tr><td>OTIF</td><td>${fmt(a.otif*100,1)}%</td><td>Service</td></tr></table>
+    <div class="note">Tip: filter to one plant to see its cross-plant haul (average km) against its category range.</div>`;
+}
+buildSliders(); render(); waterfall(); inventory(document.getElementById('chInv'));
+})();
+</script>
+</body>
+</html>
